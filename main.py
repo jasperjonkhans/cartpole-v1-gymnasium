@@ -32,7 +32,7 @@ def main():
     
     args = parser.parse_args()
     
-    layersize = 16
+    layersize = 32
     model = torch.nn.Sequential(
         torch.nn.Linear(4, layersize),
         torch.nn.ReLU(),
