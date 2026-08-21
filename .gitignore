@@ -1,3 +1,21 @@
+# Python and tools
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated experiment data
+artifacts/
+mlruns/
+mlflow.db
+videos/
+*.pt
+*.pth
+
+# Local experiments
 cartpole.py
 test.ipynb
-__pycache__

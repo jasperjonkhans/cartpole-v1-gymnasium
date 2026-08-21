@@ -1,7 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
 [project]
 name = "cartpole-v1-gymnasium"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "A reproducible CartPole DQN with MLflow tracking and SSH/CUDA execution"
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = []
+requires-python = ">=3.12"
+dependencies = [
+    "gymnasium[classic-control]>=1.1,<2",
+    "mlflow>=3.0,<4",
+    "numpy>=2.0,<3",
+    "torch>=2.7,<3",
+]
+
+[project.scripts]
+cartpole-dqn = "cartpole_dqn.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4,<10",
+    "pytest-cov>=6,<8",
+    "ruff>=0.12,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cartpole_dqn"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
