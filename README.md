@@ -1,22 +1,22 @@
 # CartPole-v1 DQN
 
-Ein reproduzierbares Deep-Q-Network für Gymnasium CartPole mit:
+A reproducible Deep Q-Network for Gymnasium CartPole with:
 
-- CPU-/CUDA-Training mit korrektem Device-Handling
-- MLflow-Tracking für Parameter, Metriken, Checkpoints und das PyTorch-Modell
-- installierbarer CLI für Training und Evaluation
-- SSH+rsync-Workflow für Training auf einem Remote-CUDA-Server
+- CPU/CUDA training with correct device handling
+- MLflow tracking for parameters, metrics, checkpoints, and the PyTorch model
+- An installable CLI for training and evaluation
+- An SSH + rsync workflow for training on a remote CUDA server
 
 ## Installation
 
-Voraussetzungen: Python 3.12+, [uv](https://docs.astral.sh/uv/) und für Remote Runs zusätzlich `ssh` und `rsync`.
+Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), and `ssh` and `rsync` for remote runs.
 
 ```bash
 uv sync
 uv run cartpole-dqn --help
 ```
 
-## Lokal trainieren
+## Train locally
 
 ```bash
 uv run cartpole-dqn train \
@@ -25,37 +25,37 @@ uv run cartpole-dqn train \
   --output-dir artifacts
 ```
 
-`--device auto` verwendet CUDA, wenn die installierte PyTorch-Version und der Treiber CUDA bereitstellen, sonst CPU. `--device cuda` bricht bewusst ab, falls CUDA nicht verfügbar ist.
+`--device auto` uses CUDA when the installed PyTorch version and driver provide CUDA; otherwise, it uses the CPU. `--device cuda` intentionally aborts if CUDA is unavailable.
 
-Der Befehl erzeugt unter `artifacts/`:
+The command creates the following under `artifacts/`:
 
-- `checkpoint-<run-id>.pt`: Gewichte plus Modell- und Trainingskonfiguration
-- `summary-<run-id>.json`: Run-ID, Device und finale Metriken
+- `checkpoint-<run-id>.pt`: weights plus model and training configuration
+- `summary-<run-id>.json`: run ID, device, and final metrics
 
-Alle Hyperparameter sind über `cartpole-dqn train --help` steuerbar.
+All hyperparameters can be controlled through `cartpole-dqn train --help`.
 
 ## MLflow
 
-MLflow ist standardmäßig aktiv. Run-Metadaten liegen in `./mlflow.db`, Artefakte unter `./mlruns`.
+MLflow is enabled by default. Run metadata is stored in `./mlflow.db`, and artifacts are stored under `./mlruns`.
 
 ```bash
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-Ein zentraler Tracking-Server kann per Option oder Umgebungsvariable gesetzt werden:
+A central tracking server can be configured through an option or environment variable:
 
 ```bash
 export MLFLOW_TRACKING_URI=https://mlflow.example.org
 uv run cartpole-dqn train --mlflow-experiment cartpole-cuda --run-name baseline
 ```
 
-Ohne Tracking:
+Without tracking:
 
 ```bash
 uv run cartpole-dqn train --no-mlflow
 ```
 
-## Checkpoint evaluieren
+## Evaluate a checkpoint
 
 ```bash
 uv run cartpole-dqn evaluate \
@@ -63,25 +63,25 @@ uv run cartpole-dqn evaluate \
   --episodes 10
 ```
 
-Mit Fenster oder Video:
+With a window or video:
 
 ```bash
 uv run cartpole-dqn evaluate --model MODEL.pt --episodes 3 --render
 uv run cartpole-dqn evaluate --model MODEL.pt --episodes 3 --record-video --video-dir videos
 ```
 
-Der Alias `play` ist ebenfalls verfügbar. Alte reine State-Dict-Dateien wie `model_weights_*.pth` werden weiterhin geladen.
+The `play` alias is also available. Older, plain state-dict files such as `model_weights_*.pth` can still be loaded.
 
-## Remote auf CUDA trainieren
+## Train remotely on CUDA
 
-### Voraussetzungen auf dem Server
+### Server requirements
 
-- SSH-Key-Authentifizierung ist eingerichtet
-- `uv` ist im `PATH`
-- `nvidia-smi` funktioniert
-- der NVIDIA-Treiber unterstützt die verwendete PyTorch-CUDA-Version
+- SSH key authentication is configured
+- `uv` is in the `PATH`
+- `nvidia-smi` works
+- The NVIDIA driver supports the PyTorch CUDA version being used
 
-Die CLI legt für jeden Run ein isoliertes Remote-Arbeitsverzeichnis an, synchronisiert den aktuellen Repository-Stand, führt `uv sync --python 3.12 --frozen` aus, prüft `nvidia-smi`, startet dieselbe Training-CLI mit `--device cuda` und lädt Ergebnisse zurück. Eine andere Remote-Python-Version kann mit `--remote-python` gewählt werden.
+For each run, the CLI creates an isolated remote working directory, synchronizes the current repository state, runs `uv sync --python 3.12 --frozen`, checks `nvidia-smi`, starts the same training CLI with `--device cuda`, and downloads the results. A different remote Python version can be selected with `--remote-python`.
 
 ```bash
 export CARTPOLE_REMOTE_HOST=ml-user@gpu.example.org
@@ -93,7 +93,7 @@ uv run cartpole-dqn remote-train \
   --local-output-dir artifacts/remote
 ```
 
-Für einen bestimmten CUDA-Wheel-Index:
+For a specific CUDA wheel index:
 
 ```bash
 uv run cartpole-dqn remote-train \
@@ -102,7 +102,7 @@ uv run cartpole-dqn remote-train \
   --no-mlflow
 ```
 
-Vor dem ersten echten Lauf empfiehlt sich:
+Before the first real run, it is recommended to use:
 
 ```bash
 uv run cartpole-dqn remote-train \
@@ -111,9 +111,9 @@ uv run cartpole-dqn remote-train \
   --dry-run
 ```
 
-Standardmäßig bleiben Remote-Arbeitsverzeichnisse zur Diagnose erhalten. `--cleanup-remote` entfernt das isolierte Verzeichnis erst nach erfolgreichem Rücktransfer. `--no-sync-back` deaktiviert den Rücktransfer.
+By default, remote working directories are retained for troubleshooting. `--cleanup-remote` removes the isolated directory only after a successful transfer back. `--no-sync-back` disables the transfer back.
 
-Für Remote Runs ist ein von Client und Server erreichbarer zentraler MLflow-Tracking-URI die robusteste Variante:
+For remote runs, a central MLflow tracking URI reachable by both the client and server is the most robust option:
 
 ```bash
 uv run cartpole-dqn remote-train \
@@ -122,9 +122,9 @@ uv run cartpole-dqn remote-train \
   --mlflow-experiment cartpole-cuda
 ```
 
-Remote-MLflow erfordert bewusst einen gemeinsamen Tracking-/Artefakt-Server; lokale Remote-Stores werden wegen ihrer nicht portablen absoluten Artefakt-URIs nicht zurückkopiert. Ohne gemeinsamen Server muss `--no-mlflow` gesetzt werden. Zugangsdaten gehören in die geschützte Server-/Remote-Umgebung, nicht in die Tracking-URI; sensible URL-Bestandteile werden in der CLI-Ausgabe redigiert.
+Remote MLflow intentionally requires a shared tracking/artifact server; local remote stores are not copied back because of their non-portable absolute artifact URIs. Without a shared server, `--no-mlflow` must be set. Credentials belong in the protected server/remote environment, not in the tracking URI; sensitive URL components are redacted in CLI output.
 
-### Remote-Konfiguration per Umgebung
+### Remote configuration through the environment
 
 - `CARTPOLE_REMOTE_HOST`
 - `CARTPOLE_REMOTE_ROOT`
@@ -133,13 +133,13 @@ Remote-MLflow erfordert bewusst einen gemeinsamen Tracking-/Artefakt-Server; lok
 - `CARTPOLE_TORCH_INDEX_URL`
 - `CARTPOLE_REMOTE_PYTHON`
 
-`--project-dir` wählt das zu synchronisierende Repository und verwendet standardmäßig das aktuelle Arbeitsverzeichnis. rsync berücksichtigt dessen `.gitignore` und schließt zusätzlich Keys, `.env`-Dateien, lokale MLflow-Daten und Modellartefakte aus. Private Keys und Zugangsdaten werden nicht in das Repository oder MLflow-Parameter geschrieben.
+`--project-dir` selects the repository to synchronize and defaults to the current working directory. rsync respects its `.gitignore` and additionally excludes keys, `.env` files, local MLflow data, and model artifacts. Private keys and credentials are not written to the repository or MLflow parameters.
 
-## Entwicklung
+## Development
 
 ```bash
 uv run pytest
 uv run ruff check .
 ```
 
-Die Kernmodule liegen unter `src/cartpole_dqn/`. Training kennt weder CLI, MLflow noch SSH; Tracking besitzt MLflow- und No-op-Adapter, und Remote-Ausführung ruft ausschließlich die öffentliche CLI auf.
+The core modules are located under `src/cartpole_dqn/`. Training knows nothing about the CLI, MLflow, or SSH; tracking provides MLflow and no-op adapters, and remote execution calls only the public CLI.
